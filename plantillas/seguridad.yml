@@ -1,0 +1,27 @@
+# Job de seguridad para agregar dentro de `jobs:` del ci.yml existente.
+# Ajusta las rutas de los Dockerfile a tu repo. Versiones fijas: súbelas solo a una
+# publicada hace 7 días o más.
+  seguridad:
+    name: Seguridad (Semgrep, gitleaks, Trivy)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0          # gitleaks revisa todo el historial
+          persist-credentials: false
+      - name: Semgrep (SAST)
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0
+          semgrep scan --metrics=off --disable-version-check --error
+          --severity ERROR --severity WARNING
+          --config p/python --config p/typescript --config p/react --config p/owasp-top-ten
+      - name: gitleaks (secretos en código e historial)
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.0 git /repo --no-banner --redact
+      - name: Trivy (imágenes, HIGH/CRITICAL con arreglo)
+        run: |
+          for d in be fe; do
+            docker build -q -t ci-$d -f $d/Dockerfile $d
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.76.1 \
+              image --quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 ci-$d
+          done

@@ -1,0 +1,13 @@
+# Reglas por defecto de gitleaks más exclusiones por ruta para datos ficticios.
+# Nunca desactives reglas: excluye solo archivos que contienen datos de prueba.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Datos ficticios de pruebas y ejemplos"
+paths = [
+  '''(^|/)tests?/''',
+  '''(^|/)e2e/''',
+  '''\.test\.tsx?$''',
+  '''\.env\.example$''',
+]
